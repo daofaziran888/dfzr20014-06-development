@@ -653,6 +653,62 @@ class UrgeInput(Intake):
     )
 
 
+class TransitInput(Intake):
+    '承运商在中转预计单中核对节点到达、离站和停留上限，由调度确认可承诺的卸货时段。'
+    field_1: str = Field(
+        alias='关联运单',
+        min_length=1,
+    )
+    field_2: str = Field(
+        alias='节点',
+        min_length=1,
+    )
+    field_3: str = Field(
+        alias='到达时间',
+        min_length=1,
+    )
+    field_4: str | None = Field(
+        alias='离站时间',
+        default=None,
+    )
+    field_5: str | None = Field(
+        alias='线路',
+        default=None,
+    )
+    field_6: str | None = Field(
+        alias='下一站到达',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='卸货预约',
+        default=None,
+    )
+    field_8: str | None = Field(
+        alias='候补卸货时段',
+        default=None,
+    )
+    field_9: str | None = Field(
+        alias='停留时长',
+        default=None,
+    )
+    field_10: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_11: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_12: str | None = Field(
+        alias='生效版本',
+        default=None,
+    )
+    field_13: str | None = Field(
+        alias='备注说明',
+        default=None,
+    )
+
+
 PAYLOADS = {
     'shipment': ShipmentInput,
     'carrier': CarrierInput,
@@ -661,6 +717,7 @@ PAYLOADS = {
     'dispatch': DispatchInput,
     'waybill': WaybillInput,
     'tracking': TrackingInput,
+    'transit': TransitInput,
     'receipt': ReceiptInput,
     'incident': IncidentInput,
     'settlement': SettlementInput,

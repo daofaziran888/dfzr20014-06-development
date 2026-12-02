@@ -1,10 +1,11 @@
-"""在途跟踪领域服务：上报位置节点，更新对应运单的预计到达时间。"""
+"""在途跟踪领域服务：上报位置节点，按节点排序更新运单预计到达，并关联中转预计单。"""
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any
 
 from app.services.base import BaseModuleService
+from app.services.transit import parse_time
 from app.store import store
 
 
@@ -13,7 +14,7 @@ class TrackingService(BaseModuleService):
     ENTITY = "位置节点"
     OPERATION_TERM = "上报位置"
     ACTION_HOLD = None
-    LIST_FIELDS = ["关联运单", "当前坐标", "到达时间", "停留时长", "登记编号", "负责人", "生效版本", "备注说明"]
+    LIST_FIELDS = ["关联运单", "当前坐标", "到达时间", "停留时长", "中转预计单", "登记编号", "负责人", "生效版本", "备注说明"]
     REQUIRED_FIELDS = ["关联运单", "当前坐标", "到达时间"]
     STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
     ACTION_RULES = {"上报位置": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
@@ -25,16 +26,26 @@ class TrackingService(BaseModuleService):
             arrival = entry.get("到达时间", "")
             if not waybill_id or not arrival:
                 return
-            try:
-                arr_dt = datetime.strptime(str(arrival), "%Y-%m-%d %H:%M")
-            except ValueError:
-                arr_dt = datetime.now()
-            new_eta = arr_dt + timedelta(hours=24)
+            arr_dt = parse_time(arrival)
+            if arr_dt is None:
+                return
+            normal = arr_dt + timedelta(hours=24)
+            # 已经确认的后续节点到站优先：迟发的上一站事件不能把它倒退
+            later = [
+                parse_time(r.get("到达时间"))
+                for r in store.rows(self.MODULE)
+                if str(r.get("关联运单")) == waybill_id
+                and r.get("status") == "已确认"
+                and parse_time(r.get("到达时间")) is not None
+                and parse_time(r.get("到达时间")) > arr_dt
+            ]
+            if later:
+                normal = max(normal, max(later) + timedelta(hours=24))
             with store.edit("waybill"):
                 wb_rows = store.rows("waybill")
                 for wb in wb_rows:
                     if str(wb.get("id", "")) == waybill_id:
-                        wb["预计到达"] = new_eta.strftime("%Y-%m-%d %H:%M")
+                        wb["预计到达"] = normal.strftime("%Y-%m-%d %H:%M")
                         break
 
     def get_last_tracking(self, waybill_id: int) -> dict[str, Any] | None:

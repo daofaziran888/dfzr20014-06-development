@@ -9,6 +9,7 @@ from app.services.match import MatchService
 from app.services.dispatch import DispatchService
 from app.services.waybill import WaybillService
 from app.services.tracking import TrackingService
+from app.services.transit import TransitService
 from app.services.receipt import ReceiptService
 from app.services.incident import IncidentService
 from app.services.settlement import SettlementService
@@ -29,6 +30,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "dispatch": DispatchService(),
     "waybill": WaybillService(),
     "tracking": TrackingService(),
+    "transit": TransitService(),
     "receipt": ReceiptService(),
     "incident": IncidentService(),
     "settlement": SettlementService(),
